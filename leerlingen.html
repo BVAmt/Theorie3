@@ -67,6 +67,19 @@ const MODS=[
 ["Mix-basis","Eerste mix",["Stel de balans tussen de sporen in","Gebruik EQ om ruimte te maken per instrument","Gebruik compressie en reverb bewust","Vergelijk je mix met je referentiesong"]],
 ["Afwerken en presenteren","Luistersessie en portfolio",["Verwerk de feedback van minstens één klasgenoot","Exporteer je demo","Maak je portfolio af: matrix, demo en een korte reflectie","Presenteer je song in de luistersessie"]]
 ];
+const TIPS=[
+"Kies een song met duidelijke onderdelen. Tel de maten per onderdeel. Luister één keer alleen naar de bas en één keer alleen naar de drums. Voorbeeld uit de les: Back to Black van Amy Winehouse (steeds dezelfde vier akkoorden, daarom een boeiende opbouw nodig).",
+"Speel elke loop in dezelfde toonsoort en vergelijk de sfeer. Let op welke loops opgelost voelen en welke open blijven.",
+"Begin bij je titel: zeg hem op de beat en laat de tonica op het kernwoord vallen. Hou de melodie super-simpel. Voorbeeld ter illustratie: Time after Time van Cyndi Lauper.",
+"Tel de lettergrepen: meestal ongeveer vier per maat. Gebruik eerst akkoordnoten, probeer later één spanningsnoot.",
+"Vaak is een pré-chorus een extra akkoord of een andere groove. Probeer de terts van een akkoord in de bas (omkering) voor extra emotie.",
+"Hoe meer stemmen tegelijk, hoe voller het klinkt. Zet de dunste versie in de verse en de volste in de laatste chorus.",
+"Bij clipping: zet de gain lager, niet het volume van je koptelefoon. Neem altijd eerst een korte test op.",
+"Neem meerdere takes op en kies de beste delen. Een goede performance is belangrijker dan perfecte stemming achteraf.",
+"Verander één ding tegelijk en luister ertussen. Vergelijk regelmatig met je referentiesong op hetzelfde volume.",
+"Presenteren: vertel in drie zinnen wat je wilde bereiken, speel de song, benoem één keuze waar je trots op bent."
+];
+const CONFIG={mail:""}; /* docent: vul hier je e-mailadres in als leerlingen hun voortgang willen mailen */
 const OPN=["Microfoon is juist geplaatst (afstand en hoek)","Ingangsniveau staat zo dat de piek ruim onder clipping blijft","Latency is laag genoeg om comfortabel te spelen","Koptelefoon staat niet te luid (geen uitlekken in de microfoon)","De ruimte is zo rustig mogelijk (ramen, ventilatie, gsm)","Spoor is juist benoemd en op de juiste ingang aangesloten","Je hebt een testopname beluisterd vóór de echte take","Je hebt na elke take opgeslagen"];
 const PROG=[
 ["Pop (I V vi IV)",[[0,""],[7,""],[9,"m"],[5,""]],"Vloeiend en bekend; de meest gebruikte loop in pop."],
@@ -102,7 +115,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 function view(){
  $("#nav").innerHTML=TABS.map(t=>`<button role="tab" data-tab="${t[0]}" aria-selected="${S.tab===t[0]}">${t[1]}</button>`).join("");
  $("#main").innerHTML={song:vSong,taken:vTaken,matrix:vMatrix,akk:vAkk,opn:vOpn,fb:vFb}[S.tab]()+
- `<div class="tools"><button class="b" data-act="export">Exporteer mijn project</button><button class="b" data-act="import">Importeer project</button><button class="b" data-act="print">Afdrukken of opslaan als pdf</button></div><p class="mute">Je werk staat alleen in deze browser. Exporteer regelmatig een back-up.</p>`;
+ `<div class="tools"><button class="b" data-act="export">Exporteer mijn project</button><button class="b" data-act="import">Importeer project</button><button class="b p" data-act="share">Deel mijn voortgang met mijn docent</button><button class="b" data-act="print">Afdrukken of opslaan als pdf</button></div><p class="mute">Je werk staat alleen in deze browser. Exporteer regelmatig een back-up.</p>`;
 }
 function pct(){const all=S.t.flat();return all.length?Math.round(all.filter(Boolean).length/all.length*100):0}
 function vSong(){
@@ -118,7 +131,7 @@ function vTaken(){
   const d=S.t[i].filter(Boolean).length,full=d===m[2].length;
   return `<div class="card mod ${full?"done":""}"><h3>Module ${i+1}: ${m[0]} <span class="tag">${d}/${m[2].length}</span></h3><div class="mute">Opbrengst: ${m[1]}</div>
   ${m[2].map((t,j)=>`<label class="chk" style="color:var(--ink);font-size:15px"><input type="checkbox" data-t="${i},${j}"${S.t[i][j]?" checked":""}><span>${t}</span></label>`).join("")}
-  <label for="l${i}">Link naar mijn werk</label><input type="text" id="l${i}" data-link="${i}" value="${esc(S.links[i])}" placeholder="https://"></div>`}).join("")}
+  <details><summary>Luistertips en hulp</summary><p class="mute">${TIPS[i]}</p></details><label for="l${i}">Link naar mijn werk</label><input type="text" id="l${i}" data-link="${i}" value="${esc(S.links[i])}" placeholder="https://"></div>`}).join("")}
 function vMatrix(){
  const m=S.mx;
  return `<p class="mute">Een song matrix is een blauwdruk: bovenaan de onderdelen, links de instrumenten. Klik een vakje aan als dat instrument speelt. Gebruik ze voor een song die je ontleedt of voor je eigen arrangement.</p>
@@ -171,6 +184,9 @@ document.addEventListener("click",e=>{
  else if(a==="addfb"){const o={wie:v("f_wie"),sterk:v("f_sterk"),vraag:v("f_vraag"),sugg:v("f_sugg"),d:new Date().toLocaleDateString("nl-BE")};if(!(o.sterk||o.vraag||o.sugg)){alert("Vul minstens één van de drie velden in.");return}S.fb.unshift(o)}
  else if(a==="export"){const b=new Blob([JSON.stringify(S,null,1)],{type:"application/json"});const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download="mijn-songproject.json";l.click();return}
  else if(a==="import"){const f=document.createElement("input");f.type="file";f.accept=".json";f.onchange=()=>{const r=new FileReader();r.onload=()=>{try{S=Object.assign(S,JSON.parse(r.result));save();view()}catch(z){alert("Dit bestand kon niet gelezen worden. Kies een .json-bestand dat je eerder exporteerde.")}};r.readAsText(f.files[0])};f.click();return}
+ else if(a==="share"){const i=S.info;let t="Voortgang van "+(i.naam||"(naam)")+" - song: "+(i.titel||"(titel)")+" - totaal "+pct()+"%\n";MODS.forEach((m,k)=>{t+="Module "+(k+1)+" ("+m[0]+"): "+S.t[k].filter(Boolean).length+"/"+m[2].length+(S.links[k]?" - "+S.links[k]:"")+"\n"});
+  const ok=()=>{alert("De samenvatting is gekopieerd. Plak ze in een bericht aan je docent."+(CONFIG.mail?"":" Of exporteer je project en lever het .json-bestand in."));if(CONFIG.mail)location.href="mailto:"+CONFIG.mail+"?subject="+encodeURIComponent("Voortgang "+(i.naam||""))+"&body="+encodeURIComponent(t)};
+  try{navigator.clipboard.writeText(t).then(ok,()=>prompt("Kopieer deze tekst:",t))}catch(z){prompt("Kopieer deze tekst:",t)}return}
  else if(a==="print"){window.print();return}
  else return;
  save();view();
